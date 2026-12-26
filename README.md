@@ -22,3 +22,7 @@ Pictures and links that point to files beside the document can't be shown, becau
 GitHub Pages serves this folder as it is. `app.js` is the whole program. After changing anything, run `node build.mjs`, which
 puts it all into `markdown-reader.html`. `vendor/` holds [marked](https://github.com/markedjs/marked) and
 [DOMPurify](https://github.com/cure53/DOMPurify) with their licenses.
+
+## License
+
+[MIT](LICENSE). The libraries in `vendor/` keep their own licenses.

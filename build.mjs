@@ -26,7 +26,7 @@ page = swap(page, '<link rel="stylesheet" href="style.css">\n', `<style>${style}
 for (const name of names) page = swap(page, `<script src="${name}" defer></script>\n`, '');
 page = page.replace(/ *<!--site-->[\s\S]*?<!--\/site-->\n/, () => '  <p>This is the standalone version. It never uses the network.</p>\n');
 page = swap(page, '</body>', `${scripts.map((text) => `<script>${text}</script>`).join('\n')}\n</body>`);
-page = `${page.trimEnd()}\n<!--\nIncludes two libraries under these licenses:\n\n${licenses}\n-->\n`;
+page = `${page.trimEnd()}\n<!--\nMarkdown Reader: https://github.com/AlexTkachenkov/Markdown-Reader\n\n${read('LICENSE').trim()}\n\n\nIncludes two libraries under these licenses:\n\n${licenses}\n-->\n`;
 
 const out = at('markdown-reader.html');
 if (process.argv.includes('--check')) {
