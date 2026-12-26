@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTkZof0SZnSSDPvCudahI4OUiMS/7k/rX7a/1s64h+k=' 'sha256-TjW/UK6mUjkgqrcWRjOpYWmdXe+o6g/pKpr4BKWDlRU=' 'sha256-Npj1W/ILPKgnK2YnMuAvCM/1CUnlhjaG+0cLyuu2uLI='; style-src 'sha256-dg1sEONuv4AoQsO5drOWM2FvPfK4ht5a5ijW9wqSbBk='; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTkZof0SZnSSDPvCudahI4OUiMS/7k/rX7a/1s64h+k=' 'sha256-TjW/UK6mUjkgqrcWRjOpYWmdXe+o6g/pKpr4BKWDlRU=' 'sha256-LXpi4hjJ18nfvoBsaigAOWADWgZAI57e4+DsT5pY+/Q='; style-src 'sha256-dg1sEONuv4AoQsO5drOWM2FvPfK4ht5a5ijW9wqSbBk='; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Markdown Reader</title>
@@ -303,6 +303,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     const on = shown !== null;
     $('start').hidden = on;
     $('reader').hidden = document.querySelector('header').hidden = !on;
+    document.title = on ? `${shown.name} · Markdown Reader` : 'Markdown Reader';
     $('raw').setAttribute('aria-pressed', source);
     $('raw').textContent = source ? 'Show page' : 'Show source';
     $('tabs').replaceChildren(...files.map((f) => {
