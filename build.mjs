@@ -23,6 +23,7 @@ let page = read('index.html');
 page = page.replace(/(http-equiv="Content-Security-Policy" content=")[^"]*/, (_, start) =>
   `${start}default-src 'none'; script-src ${scripts.map(hash).join(' ')}; style-src ${hash(style)}; img-src data:; base-uri 'none'; form-action 'none'`);
 page = swap(page, '<link rel="stylesheet" href="style.css">\n', `<style>${style}</style>\n`);
+page = swap(page, '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n', '');
 for (const name of names) page = swap(page, `<script src="${name}" defer></script>\n`, '');
 page = page.replace(/ *<!--site-->[\s\S]*?<!--\/site-->\n/, () => '  <p>This is the standalone version. It never uses the network.</p>\n');
 page = swap(page, '</body>', `${scripts.map((text) => `<script>${text}</script>`).join('\n')}\n</body>`);

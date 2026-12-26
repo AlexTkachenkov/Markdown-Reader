@@ -105,7 +105,6 @@
     const on = shown !== null;
     $('start').hidden = on;
     $('reader').hidden = document.querySelector('header').hidden = !on;
-    document.title = on ? `${shown.name} · Markdown Reader` : 'Markdown Reader';
     $('raw').setAttribute('aria-pressed', source);
     $('raw').textContent = source ? 'Show page' : 'Show source';
     $('tabs').replaceChildren(...files.map((f) => {
