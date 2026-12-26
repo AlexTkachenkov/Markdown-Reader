@@ -4,8 +4,6 @@
 {
   const $ = (id) => document.getElementById(id);
   const MAX = 10 * 1024 * 1024;
-  /** The standalone file (build.mjs) never uses the network, so pictures from the web stay out. */
-  const OFFLINE = 'offline' in document.documentElement.dataset;
   const MARKDOWN = /\.(md|markdown|mdown|mkd|mdx|txt)$/i;
   const files = [];
   let shown = null;
@@ -23,14 +21,13 @@
   /** The words of a heading as GitHub writes them in links to it. */
   const slug = (text) => text.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '').replace(/ /g, '-');
 
-  /** Pictures that can be shown: those inside the document, and on the site also those on the web. */
-  const showable = (src) => /^data:image\//i.test(src) || (!OFFLINE && /^https:/i.test(src));
-  // The others lose their address before they reach the page, or the browser would already ask for them.
+  // Only pictures inside the document are shown. One on the web would tell its site that somebody reads this document. The
+  // others lose their address before they reach the page, or the browser would already ask for them.
   function holdPicture(node) {
     if (node.nodeName !== 'IMG') return;
     const src = node.getAttribute('src') ?? '';
     node.removeAttribute('data-held');
-    if (showable(src)) return;
+    if (/^data:image\//i.test(src)) return;
     node.removeAttribute('src');
     node.setAttribute('data-held', src);
   }
@@ -68,8 +65,12 @@
     for (const img of root.querySelectorAll('img')) {
       const src = img.getAttribute('data-held');
       if (src === null) { img.loading = 'lazy'; continue; }
-      const what = /^https?:/i.test(src) ? 'Picture on the web, not loaded' : 'Picture not in this file';
-      img.replaceWith(el('span', { className: 'missing', textContent: `${what}: ${img.alt || src}` }));
+      const name = img.alt || src;
+      if (!/^https?:/i.test(src)) { img.replaceWith(el('span', { className: 'missing', textContent: `Picture not in this file: ${name}` })); continue; }
+      const text = `Picture on the web, not loaded: ${name}`;
+      // Inside a link, as badges often are, the link stays what it was.
+      img.replaceWith(img.closest('a') ? el('span', { className: 'missing', textContent: text })
+        : el('a', { className: 'missing', textContent: text, href: src, target: '_blank', rel: 'noopener noreferrer' }));
     }
     for (const table of root.querySelectorAll('table')) { const box = el('div', { className: 'wide' }); table.replaceWith(box); box.append(table); }
     for (const pre of root.querySelectorAll('pre')) {

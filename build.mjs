@@ -19,7 +19,6 @@ const style = `\n${read('style.css').trim()}\n`;
 const licenses = ['marked', 'dompurify'].map((name) => `${name}\n\n${read(`vendor/${name}.LICENSE.txt`).trim()}`).join('\n\n\n').replaceAll('-->', '-- >');
 
 let page = read('index.html');
-page = swap(page, '<html lang="en">', '<html lang="en" data-offline>');
 // Only the code that is in the file may run, and nothing may be loaded from or sent to anywhere.
 page = page.replace(/(http-equiv="Content-Security-Policy" content=")[^"]*/, (_, start) =>
   `${start}default-src 'none'; script-src ${scripts.map(hash).join(' ')}; style-src ${hash(style)}; img-src data:; base-uri 'none'; form-action 'none'`);
