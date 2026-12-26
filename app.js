@@ -4,6 +4,8 @@
 {
   const $ = (id) => document.getElementById(id);
   const MAX = 10 * 1024 * 1024;
+  /** The standalone file (build.mjs) never uses the network, so pictures from the web stay out. */
+  const OFFLINE = 'offline' in document.documentElement.dataset;
   const MARKDOWN = /\.(md|markdown|mdown|mkd|mdx|txt)$/i;
   const files = [];
   let shown = null;
@@ -21,6 +23,19 @@
   /** The words of a heading as GitHub writes them in links to it. */
   const slug = (text) => text.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '').replace(/ /g, '-');
 
+  /** Pictures that can be shown: those inside the document, and on the site also those on the web. */
+  const showable = (src) => /^data:image\//i.test(src) || (!OFFLINE && /^https:/i.test(src));
+  // The others lose their address before they reach the page, or the browser would already ask for them.
+  function holdPicture(node) {
+    if (node.nodeName !== 'IMG') return;
+    const src = node.getAttribute('src') ?? '';
+    node.removeAttribute('data-held');
+    if (showable(src)) return;
+    node.removeAttribute('src');
+    node.setAttribute('data-held', src);
+  }
+  DOMPurify.addHook('afterSanitizeAttributes', holdPicture);
+
   function toPage(text) {
     // A block of settings at the very top (front matter) is shown as it is, not as a heading.
     const front = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
@@ -28,7 +43,7 @@
     const page = DOMPurify.sanitize(html, {
       RETURN_DOM_FRAGMENT: true, USE_PROFILES: { html: true },
       FORBID_TAGS: ['style', 'form', 'button', 'textarea', 'select', 'dialog', 'audio', 'video'],
-      FORBID_ATTR: ['style', 'class', 'id', 'name', 'srcset'],
+      FORBID_ATTR: ['style', 'class', 'id', 'name', 'srcset', 'background'],
     });
     if (front) page.prepend(el('pre', {}, el('code', { textContent: front[1] })));
     return page;
@@ -51,13 +66,17 @@
       else { a.removeAttribute('href'); a.title = `Points to another file: ${href}`; }
     }
     for (const img of root.querySelectorAll('img')) {
-      if (/^(https:|data:image\/)/i.test(img.getAttribute('src') ?? '')) { img.loading = 'lazy'; continue; }
-      img.replaceWith(el('span', { className: 'missing', textContent: `Picture not in this file: ${img.alt || img.getAttribute('src') || ''}` }));
+      const src = img.getAttribute('data-held');
+      if (src === null) { img.loading = 'lazy'; continue; }
+      const what = /^https?:/i.test(src) ? 'Picture on the web, not loaded' : 'Picture not in this file';
+      img.replaceWith(el('span', { className: 'missing', textContent: `${what}: ${img.alt || src}` }));
     }
     for (const table of root.querySelectorAll('table')) { const box = el('div', { className: 'wide' }); table.replaceWith(box); box.append(table); }
     for (const pre of root.querySelectorAll('pre')) {
       const copy = el('button', { type: 'button', textContent: 'Copy' });
-      copy.onclick = () => navigator.clipboard.writeText(pre.textContent).then(() => say('Copied'), () => say('The browser did not allow copying'));
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(pre.textContent); say('Copied'); } catch { say('The browser did not allow copying'); }
+      };
       const box = el('div', { className: 'code' });
       pre.replaceWith(box);
       box.append(copy, pre);
