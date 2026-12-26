@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTkZof0SZnSSDPvCudahI4OUiMS/7k/rX7a/1s64h+k=' 'sha256-TjW/UK6mUjkgqrcWRjOpYWmdXe+o6g/pKpr4BKWDlRU=' 'sha256-LXpi4hjJ18nfvoBsaigAOWADWgZAI57e4+DsT5pY+/Q='; style-src 'sha256-dg1sEONuv4AoQsO5drOWM2FvPfK4ht5a5ijW9wqSbBk='; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTkZof0SZnSSDPvCudahI4OUiMS/7k/rX7a/1s64h+k=' 'sha256-TjW/UK6mUjkgqrcWRjOpYWmdXe+o6g/pKpr4BKWDlRU=' 'sha256-HBq4e3TwFuK1Lk55Omw6tW/Y3ikwdNUf8cT3vbkuJJ8='; style-src 'sha256-BdXCz3+gLjmaaN7ibNjdu+1rFbt71JYdFK7Mv2e0ERY='; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Markdown Reader</title>
@@ -40,7 +40,7 @@ nav h2{font-size:15px;margin:0 0 8px}
 nav ul{list-style:none;margin:0;padding:0}
 nav a{display:block;padding:5px 0;color:var(--soft);text-decoration:none;overflow-wrap:anywhere}
 nav a:hover{color:var(--link)}
-nav .l2{padding-inline-start:12px}nav .l3{padding-inline-start:24px}
+nav li.l2{padding-inline-start:12px}nav li.l3{padding-inline-start:24px}
 #reader.plain{grid-template-columns:minmax(0,820px)}#reader.plain nav{display:none}
 article,article:focus-visible{outline:0}article{overflow-wrap:break-word}
 article>:first-child{margin-top:0}
@@ -53,6 +53,7 @@ article pre{position:relative;background:var(--tint);border-radius:8px;padding:1
 article pre code{background:none;padding:0;overflow-wrap:normal}
 .code{position:relative}.code button{position:absolute;top:6px;right:6px;min-height:32px;font-size:13px;padding:0 10px;z-index:1}
 article blockquote{margin:1em 0;padding:2px 16px;border-inline-start:4px solid var(--line);color:var(--soft)}
+article blockquote.note>div{margin-top:.8em}
 article blockquote.note{border-color:var(--accent);color:inherit;background:var(--tint)}
 article hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 .wide{overflow-x:auto;margin:1em 0}
@@ -244,7 +245,17 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
     return page;
   }
 
+  /** The direction of a text by its first letter, or none for numbers and signs, which follow what is around them. */
+  const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
+  function direction(text) {
+    const letter = /\p{L}/u.exec(text)?.[0];
+    return letter ? (RTL.test(letter) ? 'rtl' : 'ltr') : '';
+  }
+
   function dress(root) {
+    // First, while all the text is the document's own. Not dir="auto": for a table, a quote or a list the browser would
+    // skip the text that has a direction of its own.
+    for (const e of root.querySelectorAll('p,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,table,td,th')) e.dir = direction(e.textContent.replace(/^\s*\[!\w+\]/, ''));
     const used = new Map();
     const headings = [...root.querySelectorAll('h1,h2,h3,h4,h5,h6')];
     for (const h of headings) {
@@ -252,7 +263,6 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       used.set(base, n + 1);
       h.id = 'h-' + (n ? `${base}-${n}` : base);
     }
-    for (const e of root.querySelectorAll('p,h1,h2,h3,h4,h5,h6,ul,ol,blockquote,table,td,th')) e.dir = 'auto';
     for (const input of root.querySelectorAll('input')) if (input.type === 'checkbox') input.disabled = true; else input.remove();
     for (const a of root.querySelectorAll('a[href]')) {
       const href = a.getAttribute('href');
@@ -270,7 +280,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       img.replaceWith(img.closest('a') ? el('span', { className: 'missing', textContent: text })
         : el('a', { className: 'missing', textContent: text, href: src, target: '_blank', rel: 'noopener noreferrer' }));
     }
-    for (const table of root.querySelectorAll('table')) { const box = el('div', { className: 'wide' }); table.replaceWith(box); box.append(table); }
+    for (const table of root.querySelectorAll('table')) { const box = el('div', { className: 'wide', dir: table.dir }); table.replaceWith(box); box.append(table); }
     for (const pre of root.querySelectorAll('pre')) {
       const copy = el('button', { type: 'button', textContent: 'Copy' });
       copy.onclick = async () => {
@@ -286,7 +296,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
       if (!kind) continue;
       first.data = first.data.slice(kind[0].length);
       quote.classList.add('note');
-      quote.prepend(el('p', {}, el('b', { textContent: kind[1][0].toUpperCase() + kind[1].slice(1).toLowerCase() })));
+      quote.prepend(el('div', {}, el('b', { textContent: kind[1][0].toUpperCase() + kind[1].slice(1).toLowerCase() })));
     }
     return headings;
   }
@@ -294,8 +304,8 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
   function contents(headings) {
     const listed = headings.filter((h) => h.tagName <= 'H3');
     const top = Math.min(...listed.map((h) => Number(h.tagName[1])));
-    $('toc').replaceChildren(...listed.map((h) => el('li', { className: `l${Number(h.tagName[1]) - top + 1}` },
-      el('a', { href: '#' + h.id.slice(2), textContent: h.textContent, dir: 'auto' }))));
+    $('toc').replaceChildren(...listed.map((h) => el('li', { className: `l${Number(h.tagName[1]) - top + 1}`, dir: direction(h.textContent) },
+      el('a', { href: '#' + h.id.slice(2), textContent: h.textContent }))));
     $('reader').classList.toggle('plain', listed.length < 3 || source);
   }
 

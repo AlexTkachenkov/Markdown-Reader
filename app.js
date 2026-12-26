@@ -46,7 +46,17 @@
     return page;
   }
 
+  /** The direction of a text by its first letter, or none for numbers and signs, which follow what is around them. */
+  const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
+  function direction(text) {
+    const letter = /\p{L}/u.exec(text)?.[0];
+    return letter ? (RTL.test(letter) ? 'rtl' : 'ltr') : '';
+  }
+
   function dress(root) {
+    // First, while all the text is the document's own. Not dir="auto": for a table, a quote or a list the browser would
+    // skip the text that has a direction of its own.
+    for (const e of root.querySelectorAll('p,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,table,td,th')) e.dir = direction(e.textContent.replace(/^\s*\[!\w+\]/, ''));
     const used = new Map();
     const headings = [...root.querySelectorAll('h1,h2,h3,h4,h5,h6')];
     for (const h of headings) {
@@ -54,7 +64,6 @@
       used.set(base, n + 1);
       h.id = 'h-' + (n ? `${base}-${n}` : base);
     }
-    for (const e of root.querySelectorAll('p,h1,h2,h3,h4,h5,h6,ul,ol,blockquote,table,td,th')) e.dir = 'auto';
     for (const input of root.querySelectorAll('input')) if (input.type === 'checkbox') input.disabled = true; else input.remove();
     for (const a of root.querySelectorAll('a[href]')) {
       const href = a.getAttribute('href');
@@ -72,7 +81,7 @@
       img.replaceWith(img.closest('a') ? el('span', { className: 'missing', textContent: text })
         : el('a', { className: 'missing', textContent: text, href: src, target: '_blank', rel: 'noopener noreferrer' }));
     }
-    for (const table of root.querySelectorAll('table')) { const box = el('div', { className: 'wide' }); table.replaceWith(box); box.append(table); }
+    for (const table of root.querySelectorAll('table')) { const box = el('div', { className: 'wide', dir: table.dir }); table.replaceWith(box); box.append(table); }
     for (const pre of root.querySelectorAll('pre')) {
       const copy = el('button', { type: 'button', textContent: 'Copy' });
       copy.onclick = async () => {
@@ -88,7 +97,7 @@
       if (!kind) continue;
       first.data = first.data.slice(kind[0].length);
       quote.classList.add('note');
-      quote.prepend(el('p', {}, el('b', { textContent: kind[1][0].toUpperCase() + kind[1].slice(1).toLowerCase() })));
+      quote.prepend(el('div', {}, el('b', { textContent: kind[1][0].toUpperCase() + kind[1].slice(1).toLowerCase() })));
     }
     return headings;
   }
@@ -96,8 +105,8 @@
   function contents(headings) {
     const listed = headings.filter((h) => h.tagName <= 'H3');
     const top = Math.min(...listed.map((h) => Number(h.tagName[1])));
-    $('toc').replaceChildren(...listed.map((h) => el('li', { className: `l${Number(h.tagName[1]) - top + 1}` },
-      el('a', { href: '#' + h.id.slice(2), textContent: h.textContent, dir: 'auto' }))));
+    $('toc').replaceChildren(...listed.map((h) => el('li', { className: `l${Number(h.tagName[1]) - top + 1}`, dir: direction(h.textContent) },
+      el('a', { href: '#' + h.id.slice(2), textContent: h.textContent }))));
     $('reader').classList.toggle('plain', listed.length < 3 || source);
   }
 
