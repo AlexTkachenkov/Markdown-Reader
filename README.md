@@ -21,8 +21,9 @@ Pictures and links that point to files beside the document can't be shown, becau
 
 ### Limits of the PDF
 
-- Emoji, Arabic, Chinese and Hebrew with vowel points look right, but are saved as small pictures: that text can't be selected or
-  searched.
+- Emoji, Arabic, Chinese and Hebrew with vowel points are saved as small pictures with invisible text over them. They can be searched
+  and copied, but look less sharp when zoomed in. Hebrew and Arabic are searched and copied without their points. Chrome's
+  own PDF viewer may not find emoji.
 - Copying a line that mixes Hebrew and English may give the words in another order.
 - The PDF uses the Noto Sans fonts, so it looks a little different from the screen. Pages are always A4.
 - Tested in Chromium only, not yet in Firefox, Safari or on a phone. If it fails, use "Print" and save a PDF there.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTkZof0SZnSSDPvCudahI4OUiMS/7k/rX7a/1s64h+k=' 'sha256-TjW/UK6mUjkgqrcWRjOpYWmdXe+o6g/pKpr4BKWDlRU=' 'sha256-0N04WFfw5p/sdOltUGS0GUWfZ14sZPlNLC5yfnuulrU=' 'sha256-/M47CfP5CY8rCQ58Q6acuO6uEMGPKcfAX8x3p1hA4Dg=' 'sha256-sTpLRe3/ZAX11PvMie9ZCUajDdc8QBuh/dF+p+rAIOI='; style-src 'sha256-h8ydB5DlM+HeO1dCSRVs4xjHipN7gP588Axq6x2gauI='; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-PTkZof0SZnSSDPvCudahI4OUiMS/7k/rX7a/1s64h+k=' 'sha256-TjW/UK6mUjkgqrcWRjOpYWmdXe+o6g/pKpr4BKWDlRU=' 'sha256-0N04WFfw5p/sdOltUGS0GUWfZ14sZPlNLC5yfnuulrU=' 'sha256-SGPdIvfbJ3fCQ1B+LK0PAvfTFkoU/dyurQ/psaDPNQo=' 'sha256-sTpLRe3/ZAX11PvMie9ZCUajDdc8QBuh/dF+p+rAIOI='; style-src 'sha256-QZqdngZQLeRSjaE+kPqB2462iShqwlXo5ojFilBYenQ='; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Markdown Reader</title>
@@ -72,8 +72,11 @@ article li:has(>input){list-style:none}article li>input{margin-inline:-1.4em .5e
 .paper .wide,.paper pre{overflow:visible}
 .paper pre,.paper pre code{white-space:pre-wrap;overflow-wrap:anywhere}
 .paper table{border-collapse:separate;border-spacing:0;max-width:100%}
-.paper th,.paper td{min-width:0;border-width:0;border-bottom-width:1px;border-inline-end-width:1px}
-.paper tr>:first-child{border-inline-start-width:1px}.paper tr:first-child>th{border-top-width:1px}
+.paper th,.paper td{min-width:0;border-width:0 1px 1px 0}
+.paper tr>:first-child{border-left-width:1px}
+/* By the direction of the table: a cell can have another one */
+.paper table[dir=rtl] :is(th,td){border-right-width:0;border-left-width:1px}.paper table[dir=rtl] tr>:first-child{border-right-width:1px}
+.paper tr:first-child>th{border-top-width:1px}
 .paper table.tight{font-size:.8em}.paper .tight th,.paper .tight td{padding:4px 5px;overflow-wrap:anywhere}
 .paper li{list-style:none;position:relative}
 .paper .mark{position:absolute;inset-inline-end:100%;padding-inline-end:.5em;white-space:nowrap}
@@ -228,7 +231,8 @@ globalThis.PDF_FONTS = [{"family":"PdfSans","weight":400,"name":"PdfSans-400","a
 <script>
 /* Makes a PDF of a document, in the browser. The browser lays a copy of the document out at the width of a sheet, with the fonts of
    vendor/fonts.js; this reads where every letter landed and writes it down there. So the browser takes care of lines, tables and text
-   from right to left, and the PDF has real text. Letters the fonts lack (emoji, Arabic, Chinese) are drawn as small pictures. */
+   from right to left, and the PDF has real text. Letters the fonts lack (emoji, Arabic, Chinese) are drawn as small pictures, with
+   invisible text over them to find, select and copy, as in a scanned document. */
 globalThis.makePdf = async (article, title) => {
   const PAPER = [595.28, 841.89], SIDE = 45.35, TOP = 51, K = 0.75; // A4 and its margins in points; K is points in a CSS pixel
   const WIDTH = (PAPER[0] - 2 * SIDE) / K, HEIGHT = (PAPER[1] - 2 * TOP) / K;
@@ -288,6 +292,17 @@ globalThis.makePdf = async (article, title) => {
     const items = []; // what to draw: { y, end, ops, text, head }
     const whole = []; // what a page should not end inside: { y, end, line }
     const links = [], images = [], drawn = new Map();
+    // The invisible text has a font of its own: a number for each letter and width, none of it seen. The letter behind it is an M, because
+    // Chrome skips a piece of text that has no size, as a lone space.
+    const HIDDEN = fonts.length, hidden = new Map();
+    function hide(letter, wide) {
+      // Hebrew and Arabic without their points, because people search without them.
+      const plain = /[\uFB1D-\uFB4F]/.test(letter) ? letter.normalize('NFKD') : letter;
+      const text = plain.replace(/(?<=.)[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u064B-\u0652\u0670]/g, '');
+      const width = Math.round(wide / 10) * 10, key = `${width} ${text}`;
+      if (!hidden.has(key)) hidden.set(key, { id: hidden.size + 1, text, width });
+      return hidden.get(key);
+    }
     const paint = (css) => {
       const c = (css.match(/[\d.]+/g) ?? []).map(Number);
       return c.length < 3 || c[3] === 0 ? null : c.slice(0, 3).map((v) => n(v / 255)).join(' ');
@@ -393,6 +408,14 @@ globalThis.makePdf = async (article, title) => {
         const { y, h, end } = line[0], base = y + h * UP, ops = [`${color} rg`];
         whole.push({ y, end, line: true });
 
+        // A Hebrew word with points is drawn whole, or some readers would find only parts of it.
+        for (let i = 0; i < line.length; i++) {
+          let last = i;
+          while (last < line.length && /[\u0590-\u05FF\uFB1D-\uFB4F]/.test(line[last].s)) last++;
+          const word = line.slice(i, last);
+          if (word.some((l) => !l.font)) for (const l of word) l.font = null;
+          i = last;
+        }
         // Letters the fonts lack, in pieces as long as possible: Arabic letters take their form from the ones beside them.
         for (let i = 0; i < line.length; i++) {
           if (line[i].font) continue;
@@ -417,17 +440,18 @@ globalThis.makePdf = async (article, title) => {
           ops.push(showPicture(p.id, x - pad, y - pad, p.w, p.h));
         }
 
-        const seen = line.filter((l) => !l.drawn).sort((a, b) => a.x - b.x);
+        const seen = [...line].sort((a, b) => a.x - b.x);
         let run = null;
-        const close = () => { if (run) ops.push(`BT /F${fonts.indexOf(run.font)} 1 Tf ${n(size)} 0 ${n(style.slant ? size * 0.2 : 0)} ${n(-size)} ${n(run.x)} ${n(base)} Tm [${run.codes}] TJ ET`); run = null; };
+        const close = () => { if (run) ops.push(`BT ${run.font ? '0' : '3'} Tr /F${run.font ? fonts.indexOf(run.font) : HIDDEN} 1 Tf ${n(size)} 0 ${n(style.slant ? size * 0.2 : 0)} ${n(-size)} ${n(run.x)} ${n(base)} Tm [${run.codes}] TJ ET`); run = null; };
         for (const l of seen) {
-          const f = l.s === ' ' && run?.font.glyph.has(32) ? run.font : l.font;
+          const f = l.drawn ? null : l.s === ' ' && run?.font?.glyph.has(32) ? run.font : l.font;
           if (run && (run.font !== f || Math.abs(l.x - run.at) > size)) close();
           run ??= { font: f, x: l.x, at: l.x, codes: '' };
-          const gid = f.glyph.get((l.shown ?? l.s).codePointAt(0)), off = Math.round((run.at - l.x) / size * 1000);
+          const veil = f ? null : hide(l.s, l.w / size * 1000);
+          const gid = f ? f.glyph.get((l.shown ?? l.s).codePointAt(0)) : veil.id, off = Math.round((run.at - l.x) / size * 1000);
           if (Math.abs(off) > 2) { run.codes += off; run.at = l.x; }
           run.codes += `<${gid.toString(16).padStart(4, '0')}>`;
-          run.at += f.widths[gid] * size / 1000;
+          run.at += (f ? f.widths[gid] : veil.width) * size / 1000;
         }
         close();
         const x = Math.min(...line.map((l) => l.x)), w = Math.max(...line.map((l) => l.x + l.w)) - x, thick = Math.max(0.6, size / 18);
@@ -504,18 +528,29 @@ globalThis.makePdf = async (article, title) => {
     const root = reserve(), tree = reserve(), info = reserve(), pageIds = pages.map(reserve);
     const all = pages.map((p) => p.ops.join('\n')).join('\n') + items.filter((i) => i.head).map((i) => i.ops).join('\n');
     const fontIds = [];
-    for (const [i, f] of fonts.entries()) {
-      if (!all.includes(`/F${i} `)) continue;
-      const letter = new Map();
-      for (const [point, gid] of f.glyph) if (!letter.has(gid)) letter.set(gid, String.fromCodePoint(point));
-      const pairs = [...letter].map(([gid, c]) => `<${gid.toString(16).padStart(4, '0')}><${utf16(c)}>`);
+    const toUnicode = async (list) => { // [number, text] for each letter
+      const pairs = list.map(([id, c]) => `<${id.toString(16).padStart(4, '0')}><${utf16(c)}>`);
       let map = '/CIDInit/ProcSet findresource begin 12 dict begin begincmap/CIDSystemInfo<</Registry(Adobe)/Ordering(UCS)/Supplement 0>>def/CMapName/Adobe-Identity-UCS def/CMapType 2 def\n1 begincodespacerange<0000><ffff>endcodespacerange\n';
       for (let k = 0; k < pairs.length; k += 100) { const some = pairs.slice(k, k + 100); map += `${some.length} beginbfchar\n${some.join('\n')}\nendbfchar\n`; }
       map += 'endcmap CMapName currentdict/CMap defineresource pop end end';
-      const file = stream(`/Length1 ${f.size}`, f.packed), unicode = stream('', await pack(bytes(map)));
+      return stream('', await pack(bytes(map)));
+    };
+    for (const [i, f] of fonts.entries()) {
+      const veil = i === 0 && hidden.size > 0;
+      if (!veil && !all.includes(`/F${i} `)) continue;
+      const letter = new Map();
+      for (const [point, gid] of f.glyph) if (!letter.has(gid)) letter.set(gid, String.fromCodePoint(point));
+      const file = stream(`/Length1 ${f.size}`, f.packed), unicode = await toUnicode([...letter]);
       const about = object(reserve(), `<</Type/FontDescriptor/FontName/${f.name}/Flags ${f.family === 'PdfMono' ? 5 : 4}/FontBBox[${f.box.join(' ')}]/ItalicAngle 0/Ascent ${f.ascent}/Descent ${f.descent}/CapHeight ${f.cap}/StemV ${f.weight === 700 ? 140 : 80}/FontFile2 ${file} 0 R>>`);
-      const inner = object(reserve(), `<</Type/Font/Subtype/CIDFontType2/BaseFont/${f.name}/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/CIDToGIDMap/Identity/FontDescriptor ${about} 0 R/W[0[${f.widths.join(' ')}]]>>`);
-      fontIds.push(`/F${i} ${object(reserve(), `<</Type/Font/Subtype/Type0/BaseFont/${f.name}/Encoding/Identity-H/DescendantFonts[${inner} 0 R]/ToUnicode ${unicode} 0 R>>`)} 0 R`);
+      const add = (name, gids, widths, map) => {
+        const inner = object(reserve(), `<</Type/Font/Subtype/CIDFontType2/BaseFont/${f.name}/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/CIDToGIDMap${gids}/FontDescriptor ${about} 0 R/W[${widths}]>>`);
+        fontIds.push(`${name} ${object(reserve(), `<</Type/Font/Subtype/Type0/BaseFont/${f.name}/Encoding/Identity-H/DescendantFonts[${inner} 0 R]/ToUnicode ${map} 0 R>>`)} 0 R`);
+      };
+      add(`/F${i}`, '/Identity', `0[${f.widths.join(' ')}]`, unicode);
+      if (!veil) continue;
+      const list = [...hidden.values()], gids = new Uint8Array((list.length + 1) * 2), stand = f.glyph.get(77);
+      for (let k = 0; k < gids.length; k += 2) { gids[k] = stand >> 8; gids[k + 1] = stand & 255; }
+      add(`/F${HIDDEN}`, ` ${stream('', await pack(gids))} 0 R`, `1[${list.map((h) => h.width).join(' ')}]`, await toUnicode(list.map((h) => [h.id, h.text])));
     }
     const imageIds = [];
     for (const [i, m] of images.entries()) {

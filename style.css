@@ -60,8 +60,11 @@ article li:has(>input){list-style:none}article li>input{margin-inline:-1.4em .5e
 .paper .wide,.paper pre{overflow:visible}
 .paper pre,.paper pre code{white-space:pre-wrap;overflow-wrap:anywhere}
 .paper table{border-collapse:separate;border-spacing:0;max-width:100%}
-.paper th,.paper td{min-width:0;border-width:0;border-bottom-width:1px;border-inline-end-width:1px}
-.paper tr>:first-child{border-inline-start-width:1px}.paper tr:first-child>th{border-top-width:1px}
+.paper th,.paper td{min-width:0;border-width:0 1px 1px 0}
+.paper tr>:first-child{border-left-width:1px}
+/* By the direction of the table: a cell can have another one */
+.paper table[dir=rtl] :is(th,td){border-right-width:0;border-left-width:1px}.paper table[dir=rtl] tr>:first-child{border-right-width:1px}
+.paper tr:first-child>th{border-top-width:1px}
 .paper table.tight{font-size:.8em}.paper .tight th,.paper .tight td{padding:4px 5px;overflow-wrap:anywhere}
 .paper li{list-style:none;position:relative}
 .paper .mark{position:absolute;inset-inline-end:100%;padding-inline-end:.5em;white-space:nowrap}
