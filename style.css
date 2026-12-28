@@ -54,4 +54,28 @@ article li:has(>input){list-style:none}article li>input{margin-inline:-1.4em .5e
 #over{position:fixed;inset:0;z-index:5;display:grid;place-content:center;background:var(--accent);color:#1c2126;font-size:36px;font-weight:700;pointer-events:none}
 #say{position:fixed;inset-inline:16px;bottom:16px;z-index:6;margin:auto;max-width:520px;background:var(--ink);color:var(--bg);border-radius:8px;padding:12px 16px}
 @media(max-width:900px){#reader{grid-template-columns:minmax(0,820px);gap:20px}nav{position:static;max-height:220px;border-bottom:1px solid var(--line);padding-bottom:14px}}
-@media print{header,nav,.code button,#say{display:none!important}#reader{display:block;padding:0}.wide,article pre{overflow:visible;white-space:pre-wrap}}
+/* The copy that pdf.js reads the PDF from: the width of a sheet, always light */
+.paper{color-scheme:light;--bg:#fff;--ink:#1c2126;--soft:#5b6570;--line:#d9dee3;--tint:#f2f4f6;--link:#0b5cad;--accent:#ffd84d;position:fixed;top:0;left:0;z-index:-1;visibility:hidden;pointer-events:none;color:var(--ink);font:14.5px/1.6 PdfSans,PdfHebrew,PdfMono,system-ui,sans-serif;font-kerning:none;font-variant-ligatures:none;text-rendering:geometricPrecision;-webkit-text-size-adjust:none;text-size-adjust:none}
+.paper code,.paper pre,.paper kbd,.paper samp{font-family:PdfMono,PdfHebrew,PdfSans,monospace;font-weight:400}
+.paper .wide,.paper pre{overflow:visible}
+.paper pre,.paper pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+.paper table{border-collapse:separate;border-spacing:0;max-width:100%}
+.paper th,.paper td{min-width:0;border-width:0;border-bottom-width:1px;border-inline-end-width:1px}
+.paper tr>:first-child{border-inline-start-width:1px}.paper tr:first-child>th{border-top-width:1px}
+.paper table.tight{font-size:.8em}.paper .tight th,.paper .tight td{padding:4px 5px;overflow-wrap:anywhere}
+.paper li{list-style:none;position:relative}
+.paper .mark{position:absolute;inset-inline-end:100%;padding-inline-end:.5em;white-space:nowrap}
+.paper .box{display:inline-block;width:1.05em;height:1.05em;margin-inline:-1.5em .45em;border:1px solid var(--soft);border-radius:2px;font-size:.8em;line-height:1;text-align:center;vertical-align:.05em}
+@page{margin:18mm 16mm}
+@media print{
+:root{color-scheme:light;--bg:#fff;--ink:#1c2126;--soft:#5b6570;--line:#d9dee3;--tint:#f2f4f6;--link:#0b5cad;--accent:#ffd84d;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+header,nav,.code button,#say,#over,.paper{display:none!important}
+body{font-size:11pt}
+#reader{display:block;padding:0}
+.wide,article pre{overflow:visible}
+article pre,article pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+th,td{min-width:0;overflow-wrap:break-word}
+article h1,article h2,article h3,article h4,article h5,article h6{break-after:avoid;break-inside:avoid}
+tr,img,article blockquote.note{break-inside:avoid}
+p,li{orphans:3;widows:3}
+}

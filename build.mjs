@@ -12,11 +12,11 @@ function swap(text, from, to) {
   return text.replace(from, () => to);
 }
 
-const names = ['vendor/marked.umd.js', 'vendor/purify.min.js', 'app.js'];
+const names = ['vendor/marked.umd.js', 'vendor/purify.min.js', 'vendor/fonts.js', 'pdf.js', 'app.js'];
 // A script inside a page ends at the first closing tag, also one inside a text, and "<!--" can hide that tag.
 const scripts = names.map((name) => `\n${read(name).trim().replace(/<\/(script)/gi, '<\\/$1').replaceAll('<!--', '<\\!--')}\n`);
 const style = `\n${read('style.css').trim()}\n`;
-const licenses = ['marked', 'dompurify'].map((name) => `${name}\n\n${read(`vendor/${name}.LICENSE.txt`).trim()}`).join('\n\n\n').replaceAll('-->', '-- >');
+const licenses = ['marked', 'dompurify', 'noto'].map((name) => `${name}\n\n${read(`vendor/${name}.LICENSE.txt`).trim()}`).join('\n\n\n').replaceAll('-->', '-- >');
 
 let page = read('index.html');
 // Only the code that is in the file may run, and nothing may be loaded from or sent to anywhere.
@@ -27,7 +27,7 @@ page = swap(page, '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n',
 for (const name of names) page = swap(page, `<script src="${name}" defer></script>\n`, '');
 page = page.replace(/ *<!--site-->[\s\S]*?<!--\/site-->\n/, () => '  <p>This is the standalone version. It never uses the network.</p>\n');
 page = swap(page, '</body>', `${scripts.map((text) => `<script>${text}</script>`).join('\n')}\n</body>`);
-page = `${page.trimEnd()}\n<!--\nMarkdown Reader: https://github.com/AlexTkachenkov/Markdown-Reader\n\n${read('LICENSE').trim()}\n\n\nIncludes two libraries under these licenses:\n\n${licenses}\n-->\n`;
+page = `${page.trimEnd()}\n<!--\nMarkdown Reader: https://github.com/AlexTkachenkov/Markdown-Reader\n\n${read('LICENSE').trim()}\n\n\nIncludes two libraries and the Noto fonts under these licenses:\n\n${licenses}\n-->\n`;
 
 const out = at('markdown-reader.html');
 if (process.argv.includes('--check')) {

@@ -73,7 +73,7 @@
     }
     for (const img of root.querySelectorAll('img')) {
       const src = img.getAttribute('data-held');
-      if (src === null) { img.loading = 'lazy'; continue; }
+      if (src === null) continue;
       const name = img.alt || src;
       if (!/^https?:/i.test(src)) { img.replaceWith(el('span', { className: 'missing', textContent: `Picture not in this file: ${name}` })); continue; }
       const text = `Picture on the web, not loaded: ${name}`;
@@ -110,11 +110,13 @@
     $('reader').classList.toggle('plain', listed.length < 3 || source);
   }
 
+  const titleNow = () => (shown ? `${shown.name} · Markdown Reader` : 'Markdown Reader');
+
   function draw() {
     const on = shown !== null;
     $('start').hidden = on;
     $('reader').hidden = document.querySelector('header').hidden = !on;
-    document.title = on ? `${shown.name} · Markdown Reader` : 'Markdown Reader';
+    document.title = titleNow();
     $('raw').setAttribute('aria-pressed', source);
     $('raw').textContent = source ? 'Show page' : 'Show source';
     $('tabs').replaceChildren(...files.map((f) => {
@@ -156,7 +158,26 @@
   $('drop').onclick = $('more').onclick = () => $('file').click();
   $('file').onchange = async () => { await open([...$('file').files]); $('file').value = ''; };
   $('raw').onclick = () => { source = !source; draw(); };
+  const plainName = () => shown.name.replace(MARKDOWN, '') || shown.name;
+  $('pdf').onclick = async () => {
+    const name = plainName();
+    $('pdf').disabled = true;
+    $('pdf').textContent = 'Making PDF…';
+    try {
+      const url = URL.createObjectURL(await makePdf($('doc'), name));
+      el('a', { href: url, download: `${name}.pdf` }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      console.error(e);
+      say('The PDF could not be made. You can use Print and save a PDF there.');
+    }
+    $('pdf').disabled = false;
+    $('pdf').textContent = 'Export PDF';
+  };
   $('print').onclick = () => print();
+  // A PDF saved from the print window is named after the tab title, so while printing that is the file's own name.
+  addEventListener('beforeprint', () => { if (shown) document.title = plainName(); });
+  addEventListener('afterprint', () => { document.title = titleNow(); });
 
   // Dropping works anywhere on the page. Without preventDefault the browser would leave the page and open the file.
   let depth = 0;
